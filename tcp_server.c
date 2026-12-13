@@ -71,53 +71,58 @@ int main(void)
     struct sockaddr_in client_addr;
     socklen_t client_addr_len = sizeof(client_addr);
 
-    /* Blocks until a clent coonects then returns a new socket fd specificaly for that connection the original socket fs continues listening for more connections */
-    int conn_sock_fd = accept(listen_socket_fd, (struct sockaddr *)&client_addr, &client_addr_len);
+   while(1) {
+       /* Blocks until a clent coonects then returns a new socket fd specificaly for that connection the original socket fs continues listening for more connections */
+       int conn_sock_fd = accept(listen_socket_fd, (struct sockaddr *)&client_addr, &client_addr_len);
 
-    if (conn_sock_fd < 0)
-    {
-        perror("accept() failed");
-        exit(EXIT_FAILURE);
-    }
-    else
-    {
-        char client_ip[INET_ADDRSTRLEN];
-        inet_ntop(AF_INET, &client_addr.sin_addr, client_ip, sizeof(client_ip));
-        printf("[INFO]: Connection accepted from %s:%d\n", client_ip, client_addr.sin_port);
-    }
+       if (conn_sock_fd < 0)
+       {
+           perror("accept() failed");
+           exit(EXIT_FAILURE);
+       }
+       else
+       {
+           char client_ip[INET_ADDRSTRLEN];
+           inet_ntop(AF_INET, &client_addr.sin_addr, client_ip, sizeof(client_ip));
+           printf("[INFO]: Connection accepted from %s:%d\n", client_ip, client_addr.sin_port);
+       }
 
-    while (1)
-    {
-        /* Create a buffer to store client messages(by efault its initialized to 0) */
-        char buff[BUFF_SIZE];
-        memset(buff, 0, BUFF_SIZE);
+       while (1)
+       {
 
-        /* Read message from client  to buffer*/
-        ssize_t read_bytes = recv(conn_sock_fd, buff, sizeof(buff), 0);
+           /* Create a buffer to store client messages(by efault its initialized to 0) */
+           char buff[BUFF_SIZE];
+           memset(buff, 0, BUFF_SIZE);
 
-        /* Client closed connection or an error occured */
-        if (read_bytes < 0)
-        { /* error while receiving data */
-            perror("recv() failed");
-            close(conn_sock_fd);
-            exit(EXIT_FAILURE);
-        }else if(read_bytes == 0) {
-            printf("[INFO]: Client disconnected, closing server\n");
+           /* Read message from client  to buffer*/
+           ssize_t read_bytes = recv(conn_sock_fd, buff, sizeof(buff), 0);
 
-            close(conn_sock_fd);
-            exit(EXIT_FAILURE);
-        }
+           /* Client closed connection or an error occured */
+           if (read_bytes < 0)
+           { /* error while receiving data */
+               perror("recv() failed");
+               exit(EXIT_FAILURE);
+           }
+           else if (read_bytes == 0)
+           {
+               printf("[INFO]: Client disconnected, closing socket\n");
+               break;
+           }
+           else
+           {
+               /* Print message from client */
+               printf("[CLIENT MESSAGE]: %s", buff);
+               /* Reverse client message */
+               strreverse(buff);
 
-        /* Print message from client */
-        printf("[CLIENT MESSAGE]: %s", buff);
-        /* Reverse client message */
-        strreverse(buff);
-
-        int sent_bytes = send(conn_sock_fd, buff, read_bytes, 0);
-        if(sent_bytes < 0) {
-            perror("send() failed");
-            exit(EXIT_FAILURE);
-        }
-
-    }
+               int sent_bytes = send(conn_sock_fd, buff, read_bytes, 0);
+               if (sent_bytes < 0)
+               {
+                   perror("send() failed");
+                   exit(EXIT_FAILURE);
+               }
+           }
+       }
+   }
+   
 }
